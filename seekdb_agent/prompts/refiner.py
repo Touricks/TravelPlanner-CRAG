@@ -71,5 +71,4 @@ REFINER_PROMPT = """你是一个查询优化专家。请根据搜索失败的原
 - 修正应基于 error_type 选择合适的策略
 - 确保 refined_query 不在 tried_queries 中
 - modification_reason 应清晰说明修改逻辑
-- 如果已尝试多次（tried_queries > 2），考虑更激进的修改策略
 """

@@ -1,149 +1,156 @@
 # Day 5 设计文档：Middleware + 工厂函数
-> 创建时间: 2026-01-06
-> 状态: 待审阅
+> 创建时间: 2026-01-06 | 状态: 待审阅
 
 ---
 
-## 1. 目标
+## 1. 目标与输出物
 
-实现 LangChain v1 Middleware 架构，支持灵活组合的 CRAG 搜索代理。
-
-**输出物:**
-- `seekdb_agent/middleware/grading.py` - 质量评估
-- `seekdb_agent/middleware/refiner.py` - 查询修正
-- `seekdb_agent/middleware/fallback.py` - 兜底处理
-- `seekdb_agent/tools/search.py` - search_pois 工具
-- `seekdb_agent/agents/search_agent.py` - 工厂函数
-- `seekdb_agent/nodes/generator.py` - 响应生成节点
+| 文件 | 职责 |
+|------|------|
+| `middleware/grading.py` | 质量评估 |
+| `middleware/refiner.py` | 查询修正 |
+| `middleware/fallback.py` | **Gemini 联网搜索兜底** |
+| `tools/search.py` | **包装 db/search.py 为 @tool** |
+| `agents/search_agent.py` | 工厂函数 |
+| `nodes/generator.py` | 响应生成 |
 
 ---
 
-## 2. 架构设计
+## 2. 关键设计决策
 
-### 2.1 Middleware 职责分离
+**Q1: tools/search.py vs db/search.py?**
+- `db/search.py`: `hybrid_search()` 核心逻辑（Day 3 已完成）
+- `tools/search.py`: 包装为 `@tool search_pois()`，使 Agent 可调用
 
-| Middleware | Hook | 职责 |
-|------------|------|------|
-| **DocumentGradingMiddleware** | `wrap_tool_call` + `before_model` | 评估搜索结果质量 |
-| **QueryRefinerMiddleware** | `before_model` | 检测 poor 质量，修正查询 |
-| **FallbackMiddleware** | `before_model` | 重试耗尽时触发降级 |
+**Q2: Fallback 如何实现?**
+- 使用 **Google Gemini**（联网搜索能力）
+- 将**已搜索 POI 作为 context** 传入 system prompt
+- Gemini 利用: a) 现有 POI; b) 联网补充
 
-### 2.2 执行流程
+---
+
+## 3. 执行流程
 
 ```
-User Query → search_pois (Tool)
-         ↓
-   GradingMiddleware.wrap_tool_call → 评估结果
-         ↓
-   GradingMiddleware.before_model → 应用评估到 state
-         ↓
-   RefinerMiddleware.before_model → 如果 poor，修正查询
-         ↓
-   FallbackMiddleware.before_model → 如果重试耗尽，触发 fallback
-         ↓
-   Final Response
+search_pois (@tool) → GradingMiddleware → RefinerMiddleware → FallbackMiddleware
+                              ↓                   ↓                    ↓
+                       评估质量         poor→修正查询      重试耗尽→Gemini+POI
 ```
 
 ---
 
-## 3. 核心代码设计
+## 4. 核心代码
 
-### 3.1 DocumentGradingMiddleware
+### 4.1 search_pois（包装 db/search.py）
+
+```python
+from langchain.tools import tool
+from seekdb_agent.db.connection import get_hybrid_store
+from seekdb_agent.db.search import hybrid_search
+
+@tool
+def search_pois(query: str, search_mode: str = "balanced") -> str:
+    """搜索 POI (Hybrid Search: Vector + Sparse + Fulltext)"""
+    store = get_hybrid_store()
+    results = hybrid_search(store, query, search_mode=search_mode, top_k=20)
+    return _format_results_for_llm(results)
+```
+
+### 4.2 DocumentGradingMiddleware
 
 ```python
 class DocumentGradingMiddleware(AgentMiddleware[CRAGState]):
-    """评估 RAG 搜索结果质量"""
-
     def __init__(self, grader, rag_tool_name: str = "search_pois"):
         self.grader = grader
         self.rag_tool_name = rag_tool_name
         self._pending_grading: dict | None = None
 
-    def before_model(self, state: CRAGState, runtime: Runtime) -> dict | None:
-        """应用 pending 的评估结果"""
+    def wrap_tool_call(self, request, handler) -> ToolMessage:
+        result = handler(request)
+        if request.tool_call.get("name") == self.rag_tool_name:
+            grade = self.grader.invoke(...)
+            self._pending_grading = {"result_quality": "good" if grade.binary_score == "yes" else "poor"}
+        return result
+
+    def before_model(self, state, runtime) -> dict | None:
         if self._pending_grading:
             updates = self._pending_grading
             self._pending_grading = None
             return updates
         return None
-
-    def wrap_tool_call(self, request: ToolCallRequest, handler) -> ToolMessage:
-        """拦截工具调用，评估结果"""
-        result = handler(request)
-
-        if request.tool_call.get("name") == self.rag_tool_name:
-            query = request.tool_call.get("args", {}).get("query", "")
-            grade = self.grader.invoke({"question": query, "document": result.content})
-
-            self._pending_grading = {
-                "last_rag_query": query,
-                "result_quality": "good" if grade.binary_score == "yes" else "poor",
-                "error_type": None if grade.binary_score == "yes" else "irrelevant",
-            }
-        return result
 ```
 
-### 3.2 QueryRefinerMiddleware
+### 4.3 QueryRefinerMiddleware
 
 ```python
 class QueryRefinerMiddleware(AgentMiddleware[CRAGState]):
-    """查询修正"""
-
     def __init__(self, refiner_llm, max_retry: int = 2):
         self.refiner_llm = refiner_llm
         self.max_retry = max_retry
 
-    def before_model(self, state: CRAGState, runtime: Runtime) -> dict | None:
-        quality = state.get("result_quality")
-        retry_count = state.get("retry_count", 0)
-
-        if quality == "poor" and retry_count < self.max_retry:
+    def before_model(self, state, runtime) -> dict | None:
+        if state.get("result_quality") == "poor" and state.get("retry_count", 0) < self.max_retry:
             refined = self._refine_query(state)
-            return {
-                "refined_query": refined,
-                "retry_count": retry_count + 1,
-                "tried_queries": state.get("tried_queries", []) + [refined],
-            }
+            return {"refined_query": refined, "retry_count": state.get("retry_count", 0) + 1}
         return None
 ```
 
-### 3.3 FallbackMiddleware
+### 4.4 FallbackMiddleware（Gemini 联网）
 
 ```python
+FALLBACK_PROMPT = """你是专业旅游顾问。数据库搜索遇到困难，请结合已有信息和联网搜索能力提供建议。
+
+**已搜索到的 POI（供参考）：**
+{existing_pois}
+
+**用户完整需求：**
+- 目的地: {destination}
+- 旅行天数: {travel_days}天
+- 兴趣偏好: {interests}
+- 餐饮预算: {budget_meal}
+- 交通方式: {transportation}
+- 每天景点数: {pois_per_day}个
+- 必去景点: {must_visit}
+- 饮食偏好: {dietary_options}
+
+**要求：**
+1. 如果已有 POI 中有符合需求的，优先推荐
+2. 通过联网搜索补充更多符合用户偏好的景点
+3. 按照用户的天数和每天景点数组织行程
+4. 考虑用户的预算和交通偏好"""
+
 class FallbackMiddleware(AgentMiddleware[CRAGState]):
-    """重试耗尽后的降级处理"""
+    def __init__(self, fallback_llm=None):
+        self.fallback_llm = fallback_llm or ChatGoogleGenerativeAI(model="gemini-1.5-flash")
 
-    def __init__(self, fallback_llm):
-        self.fallback_llm = fallback_llm
-
-    def before_model(self, state: CRAGState, runtime: Runtime) -> dict | None:
-        quality = state.get("result_quality")
-        retry_count = state.get("retry_count", 0)
-        fallback_triggered = state.get("fallback_triggered", False)
-
-        if quality == "poor" and retry_count >= 2 and not fallback_triggered:
-            response = self._generate_fallback_response(state)
+    def before_model(self, state, runtime) -> dict | None:
+        if (state.get("result_quality") == "poor" and
+            state.get("retry_count", 0) >= 2 and
+            not state.get("fallback_triggered")):
+            response = self._generate_with_gemini(state)
             return {"fallback_triggered": True, "final_response": response}
         return None
+
+    def _generate_with_gemini(self, state) -> str:
+        pois = state.get("search_results", [])
+        existing_pois = "\n".join([f"- {p.name} ({p.city}): {p.primary_category}" for p in pois[:10]])
+        uf = state.get("user_features", {})
+
+        prompt = FALLBACK_PROMPT.format(
+            existing_pois=existing_pois or "无",
+            destination=uf.get("destination", "未知"),
+            travel_days=uf.get("travel_days", "未指定"),
+            interests=", ".join(uf.get("interests", [])) or "未指定",
+            budget_meal=uf.get("budget_meal", "未指定"),
+            transportation=uf.get("transportation", "未指定"),
+            pois_per_day=uf.get("pois_per_day", "未指定"),
+            must_visit=", ".join(uf.get("must_visit", [])) or "无",
+            dietary_options=", ".join(uf.get("dietary_options", [])) or "无",
+        )
+        return self.fallback_llm.invoke(prompt).content
 ```
 
-### 3.4 search_pois 工具
-
-```python
-@tool
-def search_pois(query: str, search_mode: str = "balanced") -> str:
-    """搜索 POI 数据库（Hybrid Search）
-
-    Args:
-        query: 搜索查询
-        search_mode: balanced/semantic/keyword/exact
-    """
-    store = get_hybrid_store()
-    results = hybrid_search(store, query, search_mode=search_mode)
-    return format_results(results)
-```
-
-### 3.5 工厂函数 (关键)
+### 4.5 工厂函数
 
 ```python
 def create_search_agent(
@@ -152,124 +159,34 @@ def create_search_agent(
     include_fallback: bool = True,
     max_retry: int = 2,
 ) -> Agent:
-    """创建可配置的搜索代理
-
-    生产环境: agent = create_search_agent()  # 全功能
-    测试环境: agent = create_search_agent(include_refiner=False)  # 按需组合
-    """
+    """生产: create_search_agent() | 测试: create_search_agent(include_refiner=False)"""
     middleware = []
-
-    if include_grading:
-        middleware.append(DocumentGradingMiddleware(get_grader()))
-    if include_refiner:
-        middleware.append(QueryRefinerMiddleware(get_llm(), max_retry))
-    if include_fallback:
-        middleware.append(FallbackMiddleware(get_fallback_llm()))
-
-    return create_agent(
-        model=get_llm(),
-        tools=[search_pois],
-        middleware=middleware,
-        state_schema=CRAGState,
-    )
+    if include_grading: middleware.append(DocumentGradingMiddleware(get_grader()))
+    if include_refiner: middleware.append(QueryRefinerMiddleware(get_llm(), max_retry))
+    if include_fallback: middleware.append(FallbackMiddleware())
+    return create_agent(model=get_llm(), tools=[search_pois], middleware=middleware)
 ```
 
 ---
 
-## 4. Generator 节点
+## 5. 依赖
 
-```python
-def generator_node(state: CRAGState) -> dict:
-    """生成最终响应"""
-    if state.get("final_response"):
-        return {}  # 已有响应（fallback 生成）
+**新增:** `langchain-google-genai` (Gemini)
 
-    llm = get_llm()
-    prompt = GENERATOR_PROMPT.format(
-        user_features=state.get("user_features", {}),
-        search_results=state.get("search_results", []),
-    )
-    response = llm.invoke(prompt)
-    return {"final_response": response.content}
-```
+**现有:** `seekdb_agent.db.search.hybrid_search`, `seekdb_agent.prompts.*`
 
 ---
 
-## 5. 文件结构
+## 6. 实施顺序
 
-```
-seekdb_agent/
-├── middleware/
-│   ├── __init__.py
-│   ├── grading.py      # DocumentGradingMiddleware
-│   ├── refiner.py      # QueryRefinerMiddleware
-│   └── fallback.py     # FallbackMiddleware
-├── tools/
-│   ├── __init__.py
-│   └── search.py       # search_pois 工具
-├── agents/
-│   ├── __init__.py
-│   └── search_agent.py # create_search_agent 工厂
-└── nodes/
-    └── generator.py    # generator_node
-```
+1. `middleware/__init__.py` + `grading.py`
+2. `middleware/refiner.py`
+3. `middleware/fallback.py`
+4. `tools/search.py`
+5. `agents/search_agent.py`
+6. `nodes/generator.py`
+7. 单元测试 + `make check`
 
 ---
 
-## 6. 测试策略
-
-### 6.1 Middleware 单元测试
-```python
-def test_grading_middleware_marks_good():
-    middleware = DocumentGradingMiddleware(mock_grader)
-    # 测试 wrap_tool_call 和 before_model 配合
-
-def test_refiner_triggers_on_poor_quality():
-    middleware = QueryRefinerMiddleware(mock_llm, max_retry=2)
-    state = {"result_quality": "poor", "retry_count": 0}
-    # 验证返回 refined_query
-```
-
-### 6.2 工厂函数测试
-```python
-def test_factory_grading_only():
-    agent = create_search_agent(include_refiner=False, include_fallback=False)
-    # 验证只有 grading middleware
-
-def test_factory_full_stack():
-    agent = create_search_agent()  # 默认全功能
-    # 验证所有 middleware 都启用
-```
-
----
-
-## 7. 依赖关系
-
-**新增依赖:**
-- `langchain.agents.middleware.AgentMiddleware`
-- `langchain.tools.tool_node.ToolCallRequest`
-- `pydantic.BaseModel` (用于 Grader schema)
-
-**现有依赖:**
-- `seekdb_agent.db.search.hybrid_search`
-- `seekdb_agent.prompts.evaluator.EVALUATOR_PROMPT`
-- `seekdb_agent.prompts.refiner.REFINER_PROMPT`
-- `seekdb_agent.state.CRAGState`
-
----
-
-## 8. 实施顺序
-
-1. ✅ 创建 `middleware/__init__.py`
-2. ✅ 实现 `middleware/grading.py`
-3. ✅ 实现 `middleware/refiner.py`
-4. ✅ 实现 `middleware/fallback.py`
-5. ✅ 创建 `tools/search.py`
-6. ✅ 创建 `agents/search_agent.py`
-7. ✅ 创建 `nodes/generator.py`
-8. ✅ 编写单元测试
-9. ✅ 运行 `make check`
-
----
-
-**待审阅:** 请确认以上设计后再开始编码。
+**待审阅:** 请确认后开始编码。
