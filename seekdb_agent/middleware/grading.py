@@ -20,6 +20,7 @@ from langgraph.runtime import Runtime
 from pydantic import BaseModel, Field
 
 from seekdb_agent.state import CRAGState
+from seekdb_agent.tools.search import get_last_search_results
 
 
 class GradeDocuments(BaseModel):
@@ -133,6 +134,9 @@ class DocumentGradingMiddleware(AgentMiddleware[CRAGState]):
             query = tool_args.get("query", "")
             doc_content = result.content
 
+            # 获取结构化搜索结果（从 contextvar 读取）
+            search_results = get_last_search_results()
+
             try:
                 # 评估文档相关性
                 grade_result = self.grader.invoke(
@@ -144,9 +148,13 @@ class DocumentGradingMiddleware(AgentMiddleware[CRAGState]):
 
                 # 处理可能的 None 响应
                 if grade_result is None:
+                    # 评估失败时仍保存搜索结果
+                    self._pending_grading = {"search_results": search_results}
                     return result
 
                 if not hasattr(grade_result, "binary_score"):
+                    # 评估失败时仍保存搜索结果
+                    self._pending_grading = {"search_results": search_results}
                     return result
 
                 is_relevant = grade_result.binary_score.lower() == "yes"
@@ -156,10 +164,11 @@ class DocumentGradingMiddleware(AgentMiddleware[CRAGState]):
                     "last_rag_query": query,
                     "result_quality": "good" if is_relevant else "poor",
                     "error_type": None if is_relevant else "irrelevant",
+                    "search_results": search_results,  # 新增：保存结构化结果
                 }
 
             except Exception:
-                # 评估失败时不影响主流程
-                pass
+                # 评估失败时仍保存搜索结果
+                self._pending_grading = {"search_results": search_results}
 
         return result

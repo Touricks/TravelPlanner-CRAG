@@ -1,0 +1,801 @@
+openapi: 3.1.0
+info:
+  title: CRAG TravelPlanner API
+  description: 基于 CRAG (Corrective RAG) 的智能旅游规划 API
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      tags:
+      - health
+      summary: Health Check
+      description: "健康检查接口\n\nReturns:\n    服务状态和版本信息"
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/v1/chat:
+    post:
+      tags:
+      - chat
+      summary: Chat
+      description: "对话接口\n\n处理流程：\n1. 加载/创建会话\n2. 添加用户消息（如果有）\n3. 调用 LangGraph 工作流\n\
+        4. 提取 AI 回复\n5. 保存会话历史\n\nArgs:\n    request: ChatRequest 包含 session_id 和\
+        \ message\n\nReturns:\n    ChatResponse 包含 AI 回复和会话信息\n\nRaises:\n    HTTPException:\
+        \ 工作流执行失败时抛出 500 错误"
+      operationId: chat_api_v1_chat_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/search:
+    post:
+      tags:
+      - search
+      summary: Search
+      description: "搜索接口\n\n直接调用 Hybrid Search 进行 POI 搜索，支持多种搜索模式：\n- balanced: 均衡模式（默认）\n\
+        - semantic: 语义搜索优先\n- keyword: 关键词匹配优先\n- exact: 精确匹配\n\nArgs:\n    request:\
+        \ SearchRequest 包含 query, mode, top_k, city\n\nReturns:\n    SearchResponse\
+        \ 包含搜索结果\n\nRaises:\n    HTTPException: 搜索失败时抛出 500 错误"
+      operationId: search_api_v1_search_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /test/collect:
+    post:
+      tags:
+      - testing
+      - testing
+      summary: Test Collect
+      description: "特征提取测试\n\n测试 collector_node 从用户消息提取结构化特征的能力。\n\nArgs:\n    request:\
+        \ TestCollectRequest 包含 message\n\nReturns:\n    TestCollectResponse 包含提取的\
+        \ user_features"
+      operationId: test_collect_test_collect_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestCollectRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestCollectResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /test/validate:
+    post:
+      tags:
+      - testing
+      - testing
+      summary: Test Validate
+      description: "特征验证测试\n\n测试 validator_node 的两级字段分类验证逻辑。\n\nArgs:\n    request:\
+        \ TestValidateRequest 包含 user_features\n\nReturns:\n    TestValidateResponse\
+        \ 包含验证结果"
+      operationId: test_validate_test_validate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestValidateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestValidateResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /test/search-raw:
+    post:
+      tags:
+      - testing
+      - testing
+      summary: Test Search Raw
+      description: "纯搜索测试\n\n直接测试 hybrid_search 函数（无 CRAG 中间件）。\n\nArgs:\n    request:\
+        \ TestSearchRawRequest 包含搜索参数\n\nReturns:\n    TestSearchRawResponse 包含搜索结果"
+      operationId: test_search_raw_test_search_raw_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestSearchRawRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSearchRawResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /test/evaluate:
+    post:
+      tags:
+      - testing
+      - testing
+      summary: Test Evaluate
+      description: "质量评估测试\n\n测试 DocumentGradingMiddleware 的文档相关性评估。\n\nArgs:\n  \
+        \  request: TestEvaluateRequest 包含 query 和 document\n\nReturns:\n    TestEvaluateResponse\
+        \ 包含评估结果"
+      operationId: test_evaluate_test_evaluate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestEvaluateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestEvaluateResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /test/refine:
+    post:
+      tags:
+      - testing
+      - testing
+      summary: Test Refine
+      description: "查询修正测试\n\n测试 QueryRefinerMiddleware 的查询优化能力。\n\nArgs:\n    request:\
+        \ TestRefineRequest 包含原始查询和上下文\n\nReturns:\n    TestRefineResponse 包含修正后的查询"
+      operationId: test_refine_test_refine_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestRefineRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestRefineResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /test/search-crag:
+    post:
+      tags:
+      - testing
+      - testing
+      summary: Test Search Crag
+      description: "CRAG 搜索测试\n\n测试完整 CRAG 搜索流程（可配置中间件）。\n\nArgs:\n    request: TestSearchCRAGRequest\
+        \ 包含搜索参数和中间件配置\n\nReturns:\n    TestSearchCRAGResponse 包含搜索结果和中间件状态"
+      operationId: test_search_crag_test_search_crag_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestSearchCRAGRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSearchCRAGResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ChatRequest:
+      properties:
+        session_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Session Id
+          description: 会话ID，不提供则创建新会话
+        message:
+          type: string
+          title: Message
+          description: 用户消息，空字符串触发冷启动问候
+          default: ''
+      type: object
+      title: ChatRequest
+      description: Chat 请求模型
+      examples:
+      - message: 我想去杭州玩3天
+    ChatResponse:
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+          description: 会话ID
+        message:
+          type: string
+          title: Message
+          description: AI 回复
+        user_features:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: User Features
+          description: 提取的用户特征
+        feature_complete:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Feature Complete
+          description: 特征是否完整
+      type: object
+      required:
+      - session_id
+      - message
+      title: ChatResponse
+      description: Chat 响应模型
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          title: Status
+          description: 服务状态
+          default: healthy
+        version:
+          type: string
+          title: Version
+          description: API 版本
+          default: 1.0.0
+      type: object
+      title: HealthResponse
+      description: Health 响应模型
+    POIResultSchema:
+      properties:
+        id:
+          type: string
+          title: Id
+          description: POI ID
+        name:
+          type: string
+          title: Name
+          description: POI 名称
+        city:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City
+          description: 城市
+        state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: State
+          description: 州/省
+        rating:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Rating
+          description: 评分
+        reviews_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Reviews Count
+          description: 评论数
+        price_level:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Price Level
+          description: 价格等级
+        primary_category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Category
+          description: 主分类
+        editorial_summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Editorial Summary
+          description: 编辑摘要
+        score:
+          type: number
+          title: Score
+          description: 相关性分数
+          default: 0.0
+      type: object
+      required:
+      - id
+      - name
+      title: POIResultSchema
+      description: POI 结果模型
+    SearchRequest:
+      properties:
+        query:
+          type: string
+          title: Query
+          description: 搜索查询
+        mode:
+          type: string
+          enum:
+          - balanced
+          - semantic
+          - keyword
+          - exact
+          title: Mode
+          description: 搜索模式
+          default: balanced
+        top_k:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Top K
+          description: 返回结果数量
+          default: 20
+        city:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City
+          description: 城市过滤
+      type: object
+      required:
+      - query
+      title: SearchRequest
+      description: Search 请求模型
+      examples:
+      - mode: balanced
+        query: 杭州历史文化景点
+        top_k: 20
+    SearchResponse:
+      properties:
+        results:
+          items:
+            $ref: '#/components/schemas/POIResultSchema'
+          type: array
+          title: Results
+          description: 搜索结果
+        total:
+          type: integer
+          title: Total
+          description: 结果总数
+        query:
+          type: string
+          title: Query
+          description: 原始查询
+        mode:
+          type: string
+          title: Mode
+          description: 搜索模式
+      type: object
+      required:
+      - results
+      - total
+      - query
+      - mode
+      title: SearchResponse
+      description: Search 响应模型
+    TestCollectRequest:
+      properties:
+        message:
+          type: string
+          title: Message
+          description: 用户消息
+      type: object
+      required:
+      - message
+      title: TestCollectRequest
+      description: 特征提取测试请求
+      examples:
+      - message: I want to visit NYC for 3 days
+    TestCollectResponse:
+      properties:
+        user_features:
+          additionalProperties: true
+          type: object
+          title: User Features
+          description: 提取的用户特征
+        extraction_success:
+          type: boolean
+          title: Extraction Success
+          description: 提取是否成功
+      type: object
+      required:
+      - user_features
+      - extraction_success
+      title: TestCollectResponse
+      description: 特征提取测试响应
+    TestEvaluateRequest:
+      properties:
+        query:
+          type: string
+          title: Query
+          description: 查询文本
+        document:
+          type: string
+          title: Document
+          description: 待评估的文档内容
+      type: object
+      required:
+      - query
+      - document
+      title: TestEvaluateRequest
+      description: 质量评估测试请求
+      examples:
+      - document: The Met is a famous museum...
+        query: historical sites
+    TestEvaluateResponse:
+      properties:
+        binary_score:
+          type: string
+          title: Binary Score
+          description: 评估结果 (yes/no)
+        reasoning:
+          type: string
+          title: Reasoning
+          description: 评估理由
+        is_relevant:
+          type: boolean
+          title: Is Relevant
+          description: 是否相关
+      type: object
+      required:
+      - binary_score
+      - reasoning
+      - is_relevant
+      title: TestEvaluateResponse
+      description: 质量评估测试响应
+    TestRefineRequest:
+      properties:
+        original_query:
+          type: string
+          title: Original Query
+          description: 原始查询
+        error_type:
+          type: string
+          enum:
+          - too_few
+          - semantic_drift
+          - irrelevant
+          title: Error Type
+          description: 错误类型
+        interests:
+          items:
+            type: string
+          type: array
+          title: Interests
+          description: 用户兴趣
+          default: []
+        destination:
+          type: string
+          title: Destination
+          description: 目的地
+          default: ''
+        tried_queries:
+          items:
+            type: string
+          type: array
+          title: Tried Queries
+          description: 已尝试的查询
+          default: []
+      type: object
+      required:
+      - original_query
+      - error_type
+      title: TestRefineRequest
+      description: 查询修正测试请求
+      examples:
+      - destination: NYC
+        error_type: too_few
+        original_query: good places
+    TestRefineResponse:
+      properties:
+        refined_query:
+          type: string
+          title: Refined Query
+          description: 修正后的查询
+        modification_reason:
+          type: string
+          title: Modification Reason
+          description: 修正原因
+      type: object
+      required:
+      - refined_query
+      - modification_reason
+      title: TestRefineResponse
+      description: 查询修正测试响应
+    TestSearchCRAGRequest:
+      properties:
+        query:
+          type: string
+          title: Query
+          description: 搜索查询
+        user_features:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: User Features
+          description: 用户特征
+        include_grading:
+          type: boolean
+          title: Include Grading
+          description: 是否启用质量评估
+          default: true
+        include_refiner:
+          type: boolean
+          title: Include Refiner
+          description: 是否启用查询修正
+          default: true
+        include_fallback:
+          type: boolean
+          title: Include Fallback
+          description: 是否启用 Fallback
+          default: false
+        max_retry:
+          type: integer
+          maximum: 5.0
+          minimum: 0.0
+          title: Max Retry
+          description: 最大重试次数
+          default: 1
+      type: object
+      required:
+      - query
+      title: TestSearchCRAGRequest
+      description: CRAG 搜索测试请求
+      examples:
+      - include_fallback: false
+        query: NYC museums
+    TestSearchCRAGResponse:
+      properties:
+        results:
+          items:
+            $ref: '#/components/schemas/POIResultSchema'
+          type: array
+          title: Results
+          description: 搜索结果
+        result_quality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Result Quality
+          description: 结果质量
+        retry_count:
+          type: integer
+          title: Retry Count
+          description: 重试次数
+          default: 0
+        fallback_triggered:
+          type: boolean
+          title: Fallback Triggered
+          description: 是否触发 Fallback
+          default: false
+        refined_query:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refined Query
+          description: 修正后的查询
+      type: object
+      required:
+      - results
+      title: TestSearchCRAGResponse
+      description: CRAG 搜索测试响应
+    TestSearchRawRequest:
+      properties:
+        query:
+          type: string
+          title: Query
+          description: 搜索查询
+        mode:
+          type: string
+          enum:
+          - balanced
+          - semantic
+          - keyword
+          - exact
+          title: Mode
+          description: 搜索模式
+          default: balanced
+        top_k:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Top K
+          description: 返回结果数量
+          default: 10
+        city:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City
+          description: 城市过滤
+        use_rerank:
+          type: boolean
+          title: Use Rerank
+          description: 是否使用 rerank
+          default: true
+      type: object
+      required:
+      - query
+      title: TestSearchRawRequest
+      description: 纯搜索测试请求
+      examples:
+      - mode: balanced
+        query: museums in NYC
+        top_k: 5
+    TestSearchRawResponse:
+      properties:
+        results:
+          items:
+            $ref: '#/components/schemas/POIResultSchema'
+          type: array
+          title: Results
+          description: 搜索结果
+        total:
+          type: integer
+          title: Total
+          description: 结果总数
+        search_mode:
+          type: string
+          title: Search Mode
+          description: 搜索模式
+        weights:
+          additionalProperties:
+            type: number
+          type: object
+          title: Weights
+          description: 搜索权重
+        rerank_applied:
+          type: boolean
+          title: Rerank Applied
+          description: 是否应用了 rerank
+      type: object
+      required:
+      - results
+      - total
+      - search_mode
+      - weights
+      - rerank_applied
+      title: TestSearchRawResponse
+      description: 纯搜索测试响应
+    TestValidateRequest:
+      properties:
+        user_features:
+          additionalProperties: true
+          type: object
+          title: User Features
+          description: 用户特征
+      type: object
+      required:
+      - user_features
+      title: TestValidateRequest
+      description: 特征验证测试请求
+      examples:
+      - user_features:
+          destination: NYC
+          interests:
+          - history
+          travel_days: 3
+    TestValidateResponse:
+      properties:
+        feature_complete:
+          type: boolean
+          title: Feature Complete
+          description: 核心特征是否完整
+        missing_features:
+          items:
+            type: string
+          type: array
+          title: Missing Features
+          description: 缺失的字段列表
+        core_fields_status:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Core Fields Status
+          description: 核心字段状态
+      type: object
+      required:
+      - feature_complete
+      - missing_features
+      - core_fields_status
+      title: TestValidateResponse
+      description: 特征验证测试响应
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+

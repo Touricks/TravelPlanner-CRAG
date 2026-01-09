@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 # 支持的 Provider 类型（均使用 OpenAI 兼容协议）
 LLMProvider = Literal["qwen", "openai", "gemini", "deepseek"]
-
+LLM_FALLBACK_PROVIDER = "gemini"
 # Provider 配置映射
 PROVIDER_CONFIG: dict[str, dict[str, str]] = {
     "qwen": {
@@ -42,7 +42,7 @@ PROVIDER_CONFIG: dict[str, dict[str, str]] = {
         "api_key_var": "GEMINI_API_KEY",
         "base_url_var": "GEMINI_BASE_URL",
         "model_var": "GEMINI_MODEL",
-        "default_model": "gemini-1.5-pro",
+        "default_model": "gemini-3-pro-preview",
     },
     "deepseek": {
         "api_key_var": "DEEPSEEK_API_KEY",
@@ -60,6 +60,31 @@ def get_default_provider() -> LLMProvider:
         logger.warning(f"Unknown LLM_PROVIDER '{provider}', falling back to 'qwen'")
         return "qwen"
     return provider  # type: ignore
+
+
+def get_provider_config(provider: LLMProvider) -> dict[str, str]:
+    """
+    获取指定 Provider 的配置（用于其他模块复用）
+
+    Args:
+        provider: LLM 提供商名称
+
+    Returns:
+        包含 api_key, base_url, model 的配置字典
+
+    Example:
+        >>> config = get_provider_config("gemini")
+        >>> print(config["model"])  # gemini-3-pro-preview
+    """
+    config = PROVIDER_CONFIG.get(provider)
+    if not config:
+        raise ValueError(f"Unsupported provider: {provider}")
+
+    return {
+        "api_key": os.getenv(config["api_key_var"], ""),
+        "base_url": os.getenv(config["base_url_var"], ""),
+        "model": os.getenv(config["model_var"], config["default_model"]),
+    }
 
 
 def create_llm(

@@ -152,9 +152,9 @@ class TestCompleteWorkflow:
             destination="杭州",
             travel_days=3,
             interests=["历史文化", "美食"],
-            budget_meal="medium",
-            transportation="公共交通",
-            pois_per_day=3,
+            budget_meal="high",  # 使用非可疑值
+            transportation="自驾",  # 使用非可疑值
+            pois_per_day=4,  # 使用非可疑值
             must_visit=["西湖"],
             dietary_options=["中餐"],
         )

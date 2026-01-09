@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRAG Travel Planner - Chat Test</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background: #1a73e8;
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 500;
+        }
+        .session-info {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        .container {
+            flex: 1;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+        .message.user {
+            background: #1a73e8;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+        .message.ai {
+            background: white;
+            color: #333;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .message.error {
+            background: #ffebee;
+            color: #c62828;
+            align-self: center;
+        }
+        .message.system {
+            background: #e3f2fd;
+            color: #1565c0;
+            align-self: center;
+            font-size: 13px;
+        }
+        .features-panel {
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            padding: 12px 16px;
+            font-size: 13px;
+        }
+        .features-panel h3 {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 8px;
+        }
+        .feature-item {
+            background: #f5f5f5;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+        .feature-item .label {
+            color: #666;
+            font-size: 11px;
+        }
+        .feature-item .value {
+            color: #333;
+            font-weight: 500;
+        }
+        .feature-item .value.empty {
+            color: #999;
+            font-style: italic;
+        }
+        .input-area {
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 24px;
+            font-size: 15px;
+            outline: none;
+        }
+        .input-area input:focus {
+            border-color: #1a73e8;
+        }
+        .input-area button {
+            padding: 12px 24px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 24px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .input-area button:hover {
+            background: #1557b0;
+        }
+        .input-area button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .controls {
+            display: flex;
+            gap: 8px;
+        }
+        .controls button {
+            padding: 8px 16px;
+            background: #f5f5f5;
+            color: #333;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .controls button:hover {
+            background: #e0e0e0;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .config-panel {
+            background: #fff3e0;
+            padding: 12px 16px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .config-panel label {
+            color: #e65100;
+        }
+        .config-panel input {
+            padding: 6px 10px;
+            border: 1px solid #ffcc80;
+            border-radius: 4px;
+            width: 250px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>CRAG Travel Planner</h1>
+        <div class="session-info" id="sessionInfo">Session: -</div>
+    </div>
+
+    <div class="config-panel">
+        <label>API Base URL:</label>
+        <input type="text" id="apiBase" value="http://localhost:8000/api/v1" />
+        <div class="controls">
+            <button onclick="newSession()">New Session</button>
+            <button onclick="startChat()">Start Chat</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="chat-area" id="chatArea">
+            <div class="message system">Click "Start Chat" to begin a new conversation</div>
+        </div>
+
+        <div class="features-panel" id="featuresPanel" style="display: none;">
+            <h3>Extracted Features</h3>
+            <div class="features-grid" id="featuresGrid"></div>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="messageInput" placeholder="Type your message..."
+                   onkeypress="if(event.key==='Enter') sendMessage()" disabled />
+            <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let isLoading = false;
+
+        function getApiBase() {
+            return document.getElementById('apiBase').value.replace(/\/$/, '');
+        }
+
+        function addMessage(content, type) {
+            const chatArea = document.getElementById('chatArea');
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            msg.textContent = content;
+            chatArea.appendChild(msg);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function updateSessionInfo() {
+            const info = document.getElementById('sessionInfo');
+            info.textContent = sessionId ? `Session: ${sessionId.slice(0, 8)}...` : 'Session: -';
+        }
+
+        function updateFeatures(features, complete) {
+            const panel = document.getElementById('featuresPanel');
+            const grid = document.getElementById('featuresGrid');
+
+            if (!features) {
+                panel.style.display = 'none';
+                return;
+            }
+
+            panel.style.display = 'block';
+            grid.innerHTML = '';
+
+            const fields = [
+                { key: 'destination', label: 'Destination' },
+                { key: 'travel_days', label: 'Days' },
+                { key: 'interests', label: 'Interests' },
+                { key: 'budget', label: 'Budget' },
+                { key: 'travel_style', label: 'Style' },
+                { key: 'companions', label: 'Companions' }
+            ];
+
+            fields.forEach(field => {
+                const item = document.createElement('div');
+                item.className = 'feature-item';
+
+                let value = features[field.key];
+                let displayValue = '-';
+                let isEmpty = true;
+
+                if (value !== null && value !== undefined && value !== '') {
+                    if (Array.isArray(value)) {
+                        displayValue = value.length > 0 ? value.join(', ') : '-';
+                        isEmpty = value.length === 0;
+                    } else {
+                        displayValue = String(value);
+                        isEmpty = false;
+                    }
+                }
+
+                item.innerHTML = `
+                    <div class="label">${field.label}</div>
+                    <div class="value ${isEmpty ? 'empty' : ''}">${displayValue}</div>
+                `;
+                grid.appendChild(item);
+            });
+
+            // Add completion status
+            const statusItem = document.createElement('div');
+            statusItem.className = 'feature-item';
+            statusItem.innerHTML = `
+                <div class="label">Status</div>
+                <div class="value" style="color: ${complete ? '#2e7d32' : '#f57c00'}">
+                    ${complete ? 'Complete' : 'Incomplete'}
+                </div>
+            `;
+            grid.appendChild(statusItem);
+        }
+
+        function setLoading(loading) {
+            isLoading = loading;
+            const btn = document.getElementById('sendBtn');
+            const input = document.getElementById('messageInput');
+
+            if (loading) {
+                btn.innerHTML = '<span class="loading"></span>';
+                btn.disabled = true;
+                input.disabled = true;
+            } else {
+                btn.innerHTML = 'Send';
+                btn.disabled = false;
+                input.disabled = false;
+                input.focus();
+            }
+        }
+
+        function newSession() {
+            sessionId = null;
+            updateSessionInfo();
+            document.getElementById('chatArea').innerHTML =
+                '<div class="message system">Session cleared. Click "Start Chat" to begin.</div>';
+            document.getElementById('featuresPanel').style.display = 'none';
+            document.getElementById('messageInput').disabled = true;
+            document.getElementById('sendBtn').disabled = true;
+        }
+
+        async function startChat() {
+            setLoading(true);
+            document.getElementById('chatArea').innerHTML = '';
+
+            try {
+                const response = await fetch(`${getApiBase()}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: '' })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                sessionId = data.session_id;
+                updateSessionInfo();
+                addMessage(data.message, 'ai');
+                updateFeatures(data.user_features, data.feature_complete);
+
+            } catch (error) {
+                addMessage(`Error: ${error.message}`, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function sendMessage() {
+            if (isLoading) return;
+
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            input.value = '';
+            addMessage(message, 'user');
+            setLoading(true);
+
+            try {
+                const response = await fetch(`${getApiBase()}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        message: message
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.detail || `HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                sessionId = data.session_id;
+                updateSessionInfo();
+                addMessage(data.message, 'ai');
+                updateFeatures(data.user_features, data.feature_complete);
+
+            } catch (error) {
+                addMessage(`Error: ${error.message}`, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+    </script>
+</body>
+</html>

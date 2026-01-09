@@ -136,16 +136,24 @@ class QueryRefinerMiddleware(AgentMiddleware[CRAGState]):
         """
         original_query = state.get("last_rag_query", "")
         error_type = state.get("error_type", "unknown")
-        user_features = state.get("user_features", {})
+        user_features = state.get("user_features")
         tried_queries = state.get("tried_queries", [])
+
+        # 将 UserFeatures 转为字典
+        if user_features is None:
+            uf_dict: dict[str, Any] = {}
+        elif hasattr(user_features, "model_dump"):
+            uf_dict = user_features.model_dump()
+        else:
+            uf_dict = dict(user_features)
 
         try:
             result = self._refiner_chain.invoke(
                 {
                     "original_query": original_query,
                     "error_type": error_type,
-                    "interests": ", ".join(user_features.get("interests", [])),
-                    "destination": user_features.get("destination", "未知"),
+                    "interests": ", ".join(uf_dict.get("interests", [])),
+                    "destination": uf_dict.get("destination") or "未知",
                     "tried_queries": ", ".join(tried_queries) if tried_queries else "无",
                 }
             )

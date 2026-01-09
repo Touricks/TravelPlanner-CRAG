@@ -7,38 +7,52 @@ CRAG TravelPlanner State Definitions
 - 继承 AgentState 基类（自动提供 messages: list[BaseMessage]）
 - 使用 NotRequired 标记可选字段
 - 不需要dict格式，直接使用LangChain的BaseMessage对象
+
+更新记录：
+- 2026-01-09: UserFeatures 从 TypedDict 改为 Pydantic BaseModel
+  - 原因：支持 LLM structured_output，消除类型转换
 """
 
 from typing import Literal, NotRequired
 
 from langchain.agents import AgentState
-from pydantic import BaseModel, Field
-from typing_extensions import TypedDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
-class UserFeatures(TypedDict, total=False):
-    """用户特征 - 从对话中提取的用户偏好"""
+class UserFeatures(BaseModel):
+    """
+    用户特征 - 从对话中提取的用户偏好
+
+    使用 Pydantic BaseModel 而非 TypedDict，优势：
+    - 支持 LLM with_structured_output() 原生调用
+    - 运行时类型验证
+    - 更好的序列化支持 (.model_dump())
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
 
     # 必填字段
-    destination: str | None  # 目的地城市
-    interests: list[str]  # 兴趣标签 (e.g., "beach", "history", "food")
-    travel_days: int | None  # 旅行天数
+    destination: str | None = Field(default=None, description="目的地城市")
+    interests: list[str] = Field(default_factory=list, description="兴趣标签")
+    travel_days: int | None = Field(default=None, description="旅行天数")
 
     # 预算与消费
-    budget_meal: str | None  # 每餐预算: low/medium/high
-    price_preference: str | None  # 整体价格偏好
+    budget_meal: str | None = Field(default=None, description="每餐预算: low/medium/high")
+    price_preference: str | None = Field(default=None, description="整体价格偏好")
 
     # 交通与节奏
-    transportation: str | None  # 交通方式: walking/public/driving
-    pois_per_day: int | None  # 每天游览景点数量 (例如: 2, 3, 4)
+    transportation: str | None = Field(default=None, description="交通方式")
+    pois_per_day: int | None = Field(default=None, description="每天游览景点数量")
 
     # 可选偏好
-    must_visit: list[str]  # 必去景点
-    dietary_options: list[str]  # 餐饮偏好: 中餐，西餐，烤鸭，烤肉, etc.
+    must_visit: list[str] = Field(default_factory=list, description="必去景点")
+    dietary_options: list[str] = Field(default_factory=list, description="餐饮偏好")
 
 
 class POIResult(BaseModel):
     """POI搜索结果 - 单个景点/餐厅/酒店信息"""
+
+    model_config = ConfigDict(frozen=False)
 
     id: str = Field(description="POI唯一标识")
     name: str = Field(description="POI名称")
@@ -64,11 +78,6 @@ class POIResult(BaseModel):
 
     # 搜索相关性
     score: float = Field(default=0.0, description="RRF融合分数")
-
-    class Config:
-        """Pydantic配置"""
-
-        frozen = False
 
 
 class CRAGState(AgentState):

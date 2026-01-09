@@ -56,3 +56,6 @@ logs/
 # 临时文件
 *.tmp
 .cache/
+
+# 密钥文件
+credentials.json

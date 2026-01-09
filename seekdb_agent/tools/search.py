@@ -11,11 +11,31 @@ tools/search.py  →  @tool search_pois() 包装层（Day 5）
 LangChain Agent  →  可发现并调用 search_pois
 """
 
+import contextvars
+from typing import Any
+
 from langchain.tools import tool
 
 from seekdb_agent.db.connection import get_hybrid_store
 from seekdb_agent.db.search import hybrid_search
 from seekdb_agent.state import POIResult
+
+# 上下文变量：暂存最近一次搜索的结构化结果（线程/协程安全）
+# 注意：default=None 避免可变默认值问题（ruff B039）
+_last_search_results: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
+    "last_search_results", default=None
+)
+
+
+def get_last_search_results() -> list[dict[str, Any]]:
+    """获取最近一次搜索的结构化结果"""
+    result = _last_search_results.get()
+    return result if result is not None else []
+
+
+def clear_last_search_results() -> None:
+    """清空暂存结果（用于测试隔离）"""
+    _last_search_results.set(None)
 
 
 @tool
@@ -53,6 +73,9 @@ def search_pois(query: str, search_mode: str = "balanced") -> str:
         search_mode=search_mode,  # type: ignore[arg-type]
         top_k=20,
     )
+
+    # 暂存结构化结果（供 GradingMiddleware 读取写入 state）
+    _last_search_results.set([poi.model_dump() for poi in results])
 
     # 格式化结果供 LLM 阅读
     return _format_results_for_llm(results)

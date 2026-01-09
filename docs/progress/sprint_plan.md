@@ -2,8 +2,8 @@
 > 创建时间: 2026-01-03
 > 状态: In Progress - Phase 3 测试优化 (Day 9)
 > 预计周期: 2周 (10个工作日)
-> 最后更新: 2026-01-07
-> Day 8 完成: Testing API (6个端点) + Phase 2 API服务 ✅
+> 最后更新: 2026-01-09
+> Day 9 进行中: UserFeatures重构 + LLM切换Gemini + 性能测试设计 ⏳
 
 ---
 
@@ -470,43 +470,58 @@ make check  # 83 tests passed, 50% coverage
 
 ---
 
-### Day 9: 性能测试 + 优化 (2026-01-12)
+### Day 9: 性能测试 + 优化 (2026-01-09) ⏳ 进行中
 
-#### 上午：Benchmark测试
-- [ ] 创建 `tests/test_performance.py`
-- [ ] 测试指标:
-  - E2E延迟（无重试）< 5s
-  - E2E延迟（含重试）< 10s
-  - Token消耗（无重试）< 3000
-  - Token消耗（含重试）< 5000
-  - 搜索召回率 Recall@20 ≥ 0.75
-  - 质量检测准确率 ≥ 0.85
+#### 上午：代码重构 ✅
+- [x] UserFeatures 从 TypedDict 改为 Pydantic BaseModel
+  - 消除类型转换层
+  - 支持 `llm.with_structured_output()` 原生调用
+- [x] Collector LLM 从 Qwen 切换到 Gemini
+  - 原因：Day 8 发现 Qwen 幻觉严重
+  - 模型：gemini-3-pro
+- [x] 更新相关文件适配 Pydantic
+  - validator.py, ask_user.py, refiner.py, fallback.py, search.py
+  - 测试文件 test_nodes.py
 
 **输出物:**
-- ✅ Benchmark测试报告
-- 📊 性能指标dashboard
+- ✅ UserFeatures Pydantic 重构完成
+- ✅ Collector LLM 切换完成
+- ✅ 64个测试全部通过
 
-#### 下午：优化
-- [ ] 数据库查询优化
-  - 检查执行计划 `EXPLAIN ANALYZE`
-  - 调整索引配置
-- [ ] LLM调用优化
-  - 添加缓存（简单query）
-  - 批处理（如适用）
-- [ ] 并发测试
-  - 使用locust压测
-  - 验证并发处理能力
+#### 下午：性能测试设计 ✅
+- [x] 创建性能测试设计文档
+  - `docs/design/day9_performance_test_design_20260109.md`
+- [x] 新增幻觉检测测试指标
+  - 幻觉率 ≤ 10%
+  - Validator 拦截率 ≥ 80%
+  - 误报率 ≤ 10%
 
-**性能目标验证:**
-| 指标 | 目标 | 实际 | 达成 |
-|------|------|------|------|
-| E2E延迟（无重试） | <5s | __s | [ ] |
-| E2E延迟（含重试） | <10s | __s | [ ] |
-| Token消耗（无重试） | <3000 | __ | [ ] |
-| Recall@20 | ≥0.75 | __ | [ ] |
+**测试指标设计:**
+| 指标 | 目标 | 状态 |
+|------|------|------|
+| E2E延迟（无重试） | <5s | ⬜ 待测 |
+| E2E延迟（含重试） | <10s | ⬜ 待测 |
+| Token消耗（无重试） | <3000 | ⬜ 待测 |
+| Token消耗（含重试） | <5000 | ⬜ 待测 |
+| Recall@20 | ≥0.75 | ⬜ 待测 |
+| 质量检测准确率 | ≥0.85 | ⬜ 待测 |
+| **幻觉率** | **≤10%** | ⬜ 待测 |
+| **Validator拦截率** | **≥80%** | ⬜ 待测 |
+
+#### 待完成
+- [ ] 实现 `tests/test_performance.py`
+- [ ] 运行 Benchmark 测试
+- [ ] 数据库查询优化（如需要）
+- [ ] LLM 调用优化（如需要）
 
 **每日总结:**
-- 完成进度: __%
+- 完成进度: **60%** ⏳
+- 关键成就:
+  1. ✅ UserFeatures 统一为 Pydantic，消除类型转换
+  2. ✅ Collector LLM 切换到 Gemini，减少幻觉
+  3. ✅ 新增幻觉检测测试设计
+  4. ✅ 64个单元测试全部通过
+- 详细进度: `docs/progress/day9_progress_20260109.md`
 
 ---
 
@@ -570,8 +585,8 @@ curl http://localhost:8000/api/v1/health
 | **Phase 2** | API服务 | 2天 | 1.5天 | ✅ | 2026-01-07 |
 | Day 7 | FastAPI框架 | 1天 | 1天 | ✅ | 2026-01-07 |
 | Day 8 | Testing API | 1天 | 0.5天 | ✅ | 2026-01-07 |
-| **Phase 3** | 测试优化 | 1天 | - | ⬜ | - |
-| Day 9 | Benchmark+优化 | 1天 | - | ⬜ | - |
+| **Phase 3** | 测试优化 | 1天 | - | ⏳ | - |
+| Day 9 | Benchmark+优化+重构 | 1天 | 0.6天 | ⏳ | 2026-01-09 |
 | **Phase 4** | 部署 | 1天 | - | ⬜ | - |
 | Day 10 | Docker+CI/CD+文档 | 1天 | - | ⬜ | - |
 

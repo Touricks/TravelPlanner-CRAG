@@ -249,7 +249,7 @@ def build_filter_conditions(user_features: UserFeatures) -> dict | None:
     根据用户特征构建过滤条件
 
     Args:
-        user_features: 用户特征
+        user_features: 用户特征 (Pydantic BaseModel)
 
     Returns:
         过滤条件字典（用于OceanBase查询）
@@ -257,10 +257,10 @@ def build_filter_conditions(user_features: UserFeatures) -> dict | None:
     # TODO: Day 3 实现过滤条件构建
     conditions: dict[str, Any] = {}
 
-    if user_features.get("destination"):
-        conditions["city"] = user_features["destination"]
+    if user_features.destination:
+        conditions["city"] = user_features.destination
 
-    budget = user_features.get("budget_meal")
+    budget = user_features.budget_meal
     if budget:
         # 映射预算到价格等级
         budget_map: dict[str, list[str]] = {

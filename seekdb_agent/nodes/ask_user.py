@@ -9,31 +9,28 @@ AskUser Node - 用户询问节点
 - State中的messages已经是list[BaseMessage]，无需转换
 - 直接返回AIMessage对象添加到messages
 - LangGraph自动处理消息合并
+
+更新记录：
+- 2026-01-09: 使用 llm/factory.py 统一配置管理，去除硬编码
 """
 
-import os
 from typing import Any
 
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from langchain_openai import ChatOpenAI
-from pydantic import SecretStr
 
+from seekdb_agent.llm import create_llm
 from seekdb_agent.prompts.ask_user import ASK_USER_PROMPT, GREETING_PROMPT
 from seekdb_agent.state import CRAGState
 
 
-def _get_llm() -> ChatOpenAI:
-    """获取配置好的LLM实例"""
-    api_key = os.getenv("QWEN_API_KEY")
-    if not api_key:
-        raise ValueError("QWEN_API_KEY environment variable is not set")
+def _get_llm() -> BaseChatModel:
+    """
+    获取配置好的LLM实例
 
-    return ChatOpenAI(
-        model=os.getenv("QWEN_MODEL", "qwen-plus"),
-        api_key=SecretStr(api_key),  # type: ignore[arg-type]
-        base_url=os.getenv("QWEN_BASE_URL"),
-        temperature=0.7,  # 生成提问需要一定的创造性
-    )
+    使用 llm/factory.py 统一创建，配置从环境变量读取
+    """
+    return create_llm(temperature=0.7)  # 生成提问需要一定的创造性
 
 
 def ask_user_node(state: CRAGState) -> dict[str, Any]:
@@ -89,7 +86,7 @@ def ask_user_node(state: CRAGState) -> dict[str, Any]:
     else:
         # ===== 场景 2：补充信息提问 =====
         missing_fields = state.get("missing_features", [])
-        user_features = state.get("user_features", {})
+        user_features = state.get("user_features")
 
         # 分类缺失字段
         core_required = [
@@ -104,8 +101,13 @@ def ask_user_node(state: CRAGState) -> dict[str, Any]:
         core_missing = [f for f in missing_fields if f in core_required]
         optional_missing = [f for f in missing_fields if f not in core_required]
 
-        # 1. 将 user_features 转为字典格式（如果是 TypedDict）
-        user_features_dict = dict(user_features) if user_features else {}
+        # 1. 将 user_features 转为字典格式（Pydantic -> dict）
+        if user_features is None:
+            user_features_dict: dict[str, Any] = {}
+        elif hasattr(user_features, "model_dump"):
+            user_features_dict = user_features.model_dump()
+        else:
+            user_features_dict = dict(user_features)
 
         # 2. 构建 Prompt
         prompt = ASK_USER_PROMPT.format(

@@ -1,0 +1,95 @@
+[
+  {
+    "query": "museums in Tampa",
+    "city": "Tampa",
+    "relevant_poi_ids": [
+      "7dd8ee19-3966-4208-957e-85d03ff16cfd",
+      "ca65714f-d8fe-4e2b-855c-d48727d68ad0",
+      "63e6aec2-7479-47c3-bf65-cd7238d2f255",
+      "ca97d1e2-afb8-415f-9e86-1548d1e9b6ec",
+      "2f93d8f2-0699-497d-a175-bd67d4c65593",
+      "326b9838-0c11-4485-a142-cac05aea6f13",
+      "82ab11b5-560f-45e5-8ebe-a34e0fc16858",
+      "56c6aec2-27f5-4b6e-9f4d-bd7a73b9553c",
+      "6abc6af8-3a6b-4fde-8451-636abc1ac4a2",
+      "d132ffb9-e005-40e9-b07f-c5e8f8019b57"
+    ],
+    "expected_categories": [
+      "museum",
+      "Museums"
+    ],
+    "description": "Tampa museums - MOSI, Plant Museum, Florida Museum of Photographic Arts, etc."
+  },
+  {
+    "query": "beaches in Miami",
+    "city": "Miami",
+    "relevant_poi_ids": [
+      "f6305800-5510-4c71-83ae-6024bc725804",
+      "4762f041-52d3-4258-83f5-ed9c140ed437",
+      "6247dd8e-b791-42ed-b902-af3865ada196",
+      "9d342f77-bae7-4fde-b449-2fd5fba2c1b5",
+      "fb0f39f0-5663-4029-8365-9bf717609393",
+      "584d1792-3637-4ded-bb96-e2c8b22eff63",
+      "ce86a164-1331-4b42-bd3c-c9e888f9d94e",
+      "513cf595-5bfa-464b-9a70-61c18d9ef4be",
+      "d90ac5cd-af5a-4024-8e99-589a44f64ba1"
+    ],
+    "expected_categories": [
+      "beach",
+      "park",
+      "Parks"
+    ],
+    "description": "Miami beaches - Virginia Key Beach, etc."
+  },
+  {
+    "query": "parks in Tampa",
+    "city": "Tampa",
+    "relevant_poi_ids": [
+      "61de386e-967c-4322-993a-e39753205da7",
+      "005fec08-99b1-4e89-bdac-e72c13f1d6f1",
+      "f0639730-1640-4909-9fda-5ac13985ab68",
+      "770070c3-70ee-4636-9cb0-7c30529bc9c1",
+      "9d2df85d-52d1-4bf0-9d4f-c869cb3ee4f3",
+      "aa8fbb35-be9c-45f8-8ea7-0ed546c210d4",
+      "1986ee96-828a-40a3-9ee1-26c2e8b7ed85",
+      "5cdb6e17-1537-4d81-885c-9d82a3ff8f89",
+      "fd4c4cc0-7fce-4200-afc6-2ea19e5a666d",
+      "55486d61-015a-4522-a824-253a76feb3cd"
+    ],
+    "expected_categories": [
+      "park",
+      "Parks"
+    ],
+    "description": "Tampa parks - Al Lopez Park, Curtis Hixon, etc."
+  },
+  {
+    "query": "casino entertainment Tampa",
+    "city": "Tampa",
+    "relevant_poi_ids": [
+      "4be7bb02-6acd-4102-9199-270472f35120"
+    ],
+    "expected_categories": [
+      "casino",
+      "Casinos",
+      "entertainment"
+    ],
+    "description": "Tampa casinos - Seminole Hard Rock"
+  },
+  {
+    "query": "historical sites in Tampa",
+    "city": "Tampa",
+    "relevant_poi_ids": [
+      "326b9838-0c11-4485-a142-cac05aea6f13",
+      "2f93d8f2-0699-497d-a175-bd67d4c65593",
+      "ca65714f-d8fe-4e2b-855c-d48727d68ad0",
+      "46b06ecf-6d34-4da1-a559-37e535790103",
+      "6abc6af8-3a6b-4fde-8451-636abc1ac4a2"
+    ],
+    "expected_categories": [
+      "museum",
+      "Museums",
+      "historical"
+    ],
+    "description": "Tampa historical - History Center, Plant Museum, Ybor City"
+  }
+]

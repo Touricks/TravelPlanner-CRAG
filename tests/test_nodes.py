@@ -38,14 +38,15 @@ def test_collector_extracts_complete_features(mock_extract):
     # 调用节点
     result = collector_node(state)
 
-    # 验证结果
-    assert result["user_features"]["destination"] == "杭州"
-    assert result["user_features"]["travel_days"] == 3
-    assert result["user_features"]["budget_meal"] == "medium"
-    assert "历史文化" in result["user_features"]["interests"]
-    assert "美食" in result["user_features"]["interests"]
-    assert result["user_features"]["transportation"] == "公共交通"
-    assert result["user_features"]["pois_per_day"] == 3
+    # 验证结果 - UserFeatures 现在是 Pydantic，使用属性访问
+    user_features = result["user_features"]
+    assert user_features.destination == "杭州"
+    assert user_features.travel_days == 3
+    assert user_features.budget_meal == "medium"
+    assert "历史文化" in user_features.interests
+    assert "美食" in user_features.interests
+    assert user_features.transportation == "公共交通"
+    assert user_features.pois_per_day == 3
 
 
 @patch("seekdb_agent.nodes.collector._extract_features_with_retry")
@@ -70,10 +71,12 @@ def test_collector_extracts_partial_features(mock_extract):
 
     result = collector_node(state)
 
-    assert result["user_features"]["destination"] == "杭州"
-    assert result["user_features"]["travel_days"] is None
-    assert "历史文化" in result["user_features"]["interests"]
-    assert result["user_features"]["budget_meal"] is None
+    # UserFeatures 现在是 Pydantic，使用属性访问
+    user_features = result["user_features"]
+    assert user_features.destination == "杭州"
+    assert user_features.travel_days is None
+    assert "历史文化" in user_features.interests
+    assert user_features.budget_meal is None
 
 
 @patch("seekdb_agent.nodes.collector._extract_features_with_retry")
@@ -88,10 +91,11 @@ def test_collector_handles_llm_failure(mock_extract):
 
     result = collector_node(state)
 
-    # 验证返回默认空特征
-    assert result["user_features"]["destination"] is None
-    assert result["user_features"]["travel_days"] is None
-    assert result["user_features"]["interests"] == []
+    # 验证返回默认空特征 - UserFeatures 现在是 Pydantic，使用属性访问
+    user_features = result["user_features"]
+    assert user_features.destination is None
+    assert user_features.travel_days is None
+    assert user_features.interests == []
 
 
 # ==================== Validator Node Tests ====================
@@ -99,18 +103,21 @@ def test_collector_handles_llm_failure(mock_extract):
 
 def test_validator_complete_features():
     """测试完整特征验证 - 所有 6 个必填字段都存在"""
+    from langchain_core.messages import HumanMessage
+
     state = {
+        "messages": [HumanMessage(content="我想去杭州玩3天")],  # 明确提到天数
         "user_features": UserFeatures(
             destination="杭州",
             travel_days=3,
             interests=["历史文化", "美食"],
-            budget_meal="medium",
-            transportation="公共交通",
-            pois_per_day=3,
+            budget_meal="high",  # 使用非可疑值
+            transportation="自驾",  # 使用非可疑值
+            pois_per_day=4,  # 使用非可疑值
             must_visit=[],
             dietary_options=[],
             price_preference=None,
-        )
+        ),
     }
 
     result = validator_node(state)
@@ -121,18 +128,21 @@ def test_validator_complete_features():
 
 def test_validator_complete_all_fields():
     """测试所有字段（包括可选字段）都完整"""
+    from langchain_core.messages import HumanMessage
+
     state = {
+        "messages": [HumanMessage(content="我想去杭州玩3天")],  # 明确提到天数
         "user_features": UserFeatures(
             destination="杭州",
             travel_days=3,
             interests=["历史文化", "美食"],
-            budget_meal="medium",
-            transportation="公共交通",
-            pois_per_day=3,
+            budget_meal="high",  # 使用非可疑值
+            transportation="自驾",  # 使用非可疑值
+            pois_per_day=4,  # 使用非可疑值
             must_visit=["西湖"],
             dietary_options=["中餐"],
-            price_preference="中等",
-        )
+            price_preference="高端",  # 使用非可疑值
+        ),
     }
 
     result = validator_node(state)
@@ -143,7 +153,10 @@ def test_validator_complete_all_fields():
 
 def test_validator_missing_single_core_field():
     """测试缺失单个核心字段"""
+    from langchain_core.messages import HumanMessage
+
     state = {
+        "messages": [HumanMessage(content="我想去杭州玩3天")],  # 明确提到天数
         "user_features": UserFeatures(
             destination="杭州",
             travel_days=3,
@@ -154,7 +167,7 @@ def test_validator_missing_single_core_field():
             must_visit=[],
             dietary_options=[],
             price_preference=None,
-        )
+        ),
     }
 
     result = validator_node(state)
@@ -167,7 +180,10 @@ def test_validator_missing_single_core_field():
 
 def test_validator_missing_multiple_core_fields():
     """测试缺失多个核心字段"""
+    from langchain_core.messages import HumanMessage
+
     state = {
+        "messages": [HumanMessage(content="我想去杭州玩3天")],  # 明确提到天数
         "user_features": UserFeatures(
             destination="杭州",
             travel_days=3,
@@ -178,7 +194,7 @@ def test_validator_missing_multiple_core_fields():
             must_visit=[],
             dietary_options=[],
             price_preference=None,
-        )
+        ),
     }
 
     result = validator_node(state)
@@ -199,8 +215,8 @@ def test_validator_empty_values():
             travel_days=0,  # 0
             interests=[],  # 空列表
             budget_meal=None,  # None
-            transportation="公共交通",
-            pois_per_day=3,
+            transportation="自驾",  # 使用非可疑值
+            pois_per_day=4,  # 使用非可疑值
             must_visit=[],
             dietary_options=[],
             price_preference=None,
@@ -218,18 +234,21 @@ def test_validator_empty_values():
 
 def test_validator_optional_fields_dont_block():
     """测试可选字段缺失不阻塞（feature_complete 仍为 True）"""
+    from langchain_core.messages import HumanMessage
+
     state = {
+        "messages": [HumanMessage(content="我想去杭州玩3天")],  # 明确提到天数
         "user_features": UserFeatures(
             destination="杭州",
             travel_days=3,
             interests=["历史文化"],
-            budget_meal="medium",
-            transportation="公共交通",
-            pois_per_day=3,
+            budget_meal="high",  # 使用非可疑值
+            transportation="自驾",  # 使用非可疑值
+            pois_per_day=4,  # 使用非可疑值
             must_visit=[],  # 可选字段缺失
             dietary_options=[],  # 可选字段缺失
             price_preference=None,
-        )
+        ),
     }
 
     result = validator_node(state)

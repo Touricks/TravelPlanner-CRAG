@@ -13,13 +13,20 @@ Endpoints:
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from seekdb_agent.api.schemas import HealthResponse
+
+# 项目根目录和静态文件目录
+PROJECT_ROOT = Path(__file__).parent.parent.parent
+STATIC_DIR = PROJECT_ROOT / "tests"
 
 # 加载环境变量
 load_dotenv()
@@ -84,6 +91,20 @@ def register_routers() -> None:
 
 # 注册路由
 register_routers()
+
+
+# ===== 静态文件服务 =====
+
+
+@app.get("/", include_in_schema=False)
+async def serve_frontend() -> FileResponse:
+    """提供前端测试页面"""
+    return FileResponse(STATIC_DIR / "chat_test.html")
+
+
+# 挂载静态文件目录（用于其他静态资源）
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 # ===== 主入口 =====

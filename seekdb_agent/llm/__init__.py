@@ -25,6 +25,7 @@ from seekdb_agent.llm.factory import (
     create_llm,
     get_cached_llm,
     get_default_provider,
+    get_provider_config,
 )
 
 __all__ = [
@@ -33,4 +34,5 @@ __all__ = [
     "create_fallback_llm",
     "get_cached_llm",
     "get_default_provider",
+    "get_provider_config",
 ]

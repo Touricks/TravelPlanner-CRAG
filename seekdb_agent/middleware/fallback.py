@@ -131,18 +131,24 @@ class FallbackMiddleware(AgentMiddleware[CRAGState]):
         search_results = state.get("search_results", [])
         existing_pois = self._format_existing_pois(search_results)
 
-        # 获取用户特征
-        uf = state.get("user_features", {})
+        # 获取用户特征并转为字典
+        user_features = state.get("user_features")
+        if user_features is None:
+            uf: dict[str, Any] = {}
+        elif hasattr(user_features, "model_dump"):
+            uf = user_features.model_dump()
+        else:
+            uf = dict(user_features)
 
         # 构建 prompt
         prompt = FALLBACK_PROMPT.format(
             existing_pois=existing_pois or "无",
-            destination=uf.get("destination", "未知"),
-            travel_days=uf.get("travel_days", "未指定"),
+            destination=uf.get("destination") or "未知",
+            travel_days=uf.get("travel_days") or "未指定",
             interests=", ".join(uf.get("interests", [])) or "未指定",
-            budget_meal=uf.get("budget_meal", "未指定"),
-            transportation=uf.get("transportation", "未指定"),
-            pois_per_day=uf.get("pois_per_day", "未指定"),
+            budget_meal=uf.get("budget_meal") or "未指定",
+            transportation=uf.get("transportation") or "未指定",
+            pois_per_day=uf.get("pois_per_day") or "未指定",
             must_visit=", ".join(uf.get("must_visit", [])) or "无",
             dietary_options=", ".join(uf.get("dietary_options", [])) or "无",
         )

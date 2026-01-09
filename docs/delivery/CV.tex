@@ -1,0 +1,241 @@
+%-------------------------
+% Resume in Latex
+% Author : Jake Gutierrez
+% Based off of: https://github.com/sb2nov/resume
+% License : MIT
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{fontawesome5}
+\usepackage{multicol}
+\setlength{\multicolsep}{-3.0pt}
+\setlength{\columnsep}{-1pt}
+\input{glyphtounicode}
+
+
+%----------FONT OPTIONS----------
+% sans-serif
+% \usepackage[sfdefault]{FiraSans}
+% \usepackage[sfdefault]{roboto}
+% \usepackage[sfdefault]{noto-sans}
+% \usepackage[default]{sourcesanspro}
+
+% serif
+% \usepackage{CormorantGaramond}
+% \usepackage{charter}
+
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.6in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1.19in}
+\addtolength{\topmargin}{-.7in}
+\addtolength{\textheight}{1.4in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large\bfseries
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Ensure that generate pdf is machine readable/ATS parsable
+\pdfgentounicode=1
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\classesList}[4]{
+    \item\small{
+        {#1 #2 #3 #4 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{1.0\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & \textbf{\small #2} \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{1.001\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & \textbf{\small #2}\\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemi{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.0in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+%----------HEADING----------
+% \begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+%   \textbf{\href{http://sourabhbajaj.com/}{\Large Sourabh Bajaj}} & Email : \href{mailto:sourabh@sourabhbajaj.com}{sourabh@sourabhbajaj.com}\\
+%   \href{http://sourabhbajaj.com/}{http://www.sourabhbajaj.com} & Mobile : +1-123-456-7890 \\
+% \end{tabular*}
+ \begin{center}
+      {\huge \scshape Fanshi Meng} \\ \vspace{1pt}
+      Atlanta, GA 30332 \\ \vspace{1pt}
+      \small \raisebox{-0.1\height}\faPhone\ 4708151690 ~
+      \href{mailto:f36meng@gmail.com}{\raisebox{-0.2\height}\faEnvelope\ \underline{f36meng@gmail.com}} ~
+      \href{https://github.com/Touricks}{\raisebox{-0.2\height}\faGithub\ \underline{Github.com/Touricks}} ~
+      \href{https://touricks.github.io/resume/}{\raisebox{-0.2\height}\faGlobe\ \underline{touricks.github.io/resume}} ~
+      \href{https://www.linkedin.com/in/fanshi-meng-232b62229}{\raisebox{-0.2\height}\faLinkedin\ \underline{LinkedIn}} ~
+      \href{https://www.youtube.com/@fanshimeng4272}{\raisebox{-0.2\height}\faYoutube\ \underline{YouTube}}
+      \vspace{-8pt}
+  \end{center}
+
+\vspace{-10pt}
+%-----------INTRODUCTION-----------
+\section{Introduction}
+\small{
+I am a software engineer with a strong commitment to \textbf{test-driven development}
+and a heavy reliance on \textbf{AI-powered development tools} to enhance code quality and
+productivity. My development workflow integrates ClaudeCode, Conductor, Semgrep and Graphite.
+This AI-augmented approach enables me to maintain high test coverage, identify edge cases
+early, and deliver production-ready software with confidence.
+}
+\vspace{-10pt}
+%-----------EDUCATION-----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Georgia Institute of Technology}{Aug 2024 -- Dec 2026}
+      {Master of Computer Science and Engineering}{Atlanta, GA}
+    \resumeSubheading
+      {Beijing Jiaotong University - University of Waterloo Joint Program} {Sep 2019 -- Jun 2023}
+      {B.S. in Materials and Nanoscience (Honours)} {Waterloo, CA}
+    \resumeSubItem{Minor: Computer Science}
+  \resumeSubHeadingListEnd
+ \vspace{-10pt}
+
+%-----------PROGRAMMING SKILLS-----------
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Programming Languages}{: Java, Python, SQL, JavaScript/TypeScript, Go, Kotlin} \\
+     \textbf{Frameworks/Platforms}{: Spring Boot, FastAPI, React, LangChain/LangGraph, AWS, GCS, Docker} \\
+     \textbf{Database/Tools}{: MySQL, PostgreSQL, OceanBase, pgvector, Elasticsearch, Caffeine, LangSmith} }}
+ \end{itemize}
+ \vspace{-18pt}
+
+ %-----------EXPERIENCE-----------
+% \section{Experience}
+%   \resumeSubHeadingListStart
+
+%     \resumeSubheading
+%       {University of Waterloo Research Institute}{Sep 2022 -- Apr 2023}
+%       {Lab Researcher}{Waterloo, Canada}
+%       \resumeItemListStart
+%           \resumeItem{Developed aptamer prediction pipeline for 100K+ SELEX sequences using clustering-based embeddings and RNA secondary-structure modeling}
+%           \resumeItem{Achieved \textbf{ROC-AUC 0.80} and \textbf{80\% top-k recall} on final-round prediction, surpassing baseline by +0.20 AUC}
+%           \resumeItem{Designed stratified validation strategy to prevent data leakage; analyzed cross-target transferability limitations}
+%       \resumeItemListEnd
+%   \resumeSubHeadingListEnd
+% \vspace{-18pt}
+%-----------PROJECTS-----------
+\section{Projects}
+    \resumeSubHeadingListStart
+    \vspace{-5pt}
+
+\resumeProjectHeading
+  {\textbf{Travel Planner - CRAG Agent} $|$ \emph{LangChain, LangGraph, FastAPI, OceanBase}}{Dec 2025 - Present}
+\resumeItemListStart
+  \resumeItem{Architected a \textbf{Corrective RAG Agent} using \textbf{LangGraph StateGraph} with 5 nodes (AskUser, Collector, Validator, SearchAgent, Generator) and 3 \textbf{Middleware} (Grading, Refiner, Fallback) to dynamically improve search quality through iterative query refinement.}
+  \resumeItem{Implemented \textbf{OceanBase Hybrid Search} combining \textbf{Vector}, \textbf{Sparse (TF-IDF)}, and \textbf{Fulltext} search with \textbf{RRF Fusion} and \textbf{AI\_RERANK (bge-reranker)}; indexed \textbf{[X] POIs} with configurable search mode weights.}
+  \resumeItem{Developed \textbf{FastAPI} service exposing Production APIs (\texttt{/chat}, \texttt{/search}) and Testing APIs (\texttt{/test/collect}, \texttt{/test/evaluate}) for isolated component validation; integrated \textbf{LangSmith} tracing with multi-LLM support (Qwen/Gemini/OpenAI).}
+  \resumeItem{Achieved \textbf{[X]s E2E latency} (no retry), \textbf{[X]s} (with CRAG retry), \textbf{[X]\% Recall@20}, and \textbf{[X]\% hallucination detection rate}; maintained \textbf{[X]\% test coverage} with pytest unit/integration tests.}
+\resumeItemListEnd
+\vspace{-15pt}
+
+\resumeProjectHeading
+{\textbf{Travel Planner - LightRAG Recommend Engine} $|$ \emph{LangChain, FastMCP, LightRAG}}{Oct 2025 - Dec 2025}
+\resumeItemListStart
+\resumeItem{Extracted \textbf{1,136 Florida POIs from Google Maps API}, processed through \textbf{LightRAG framework} to construct a \textbf{knowledge graph} with \textbf{2,767 entities}
+and \textbf{6,203 relations} stored in PostgreSQL via pgvector, with \textbf{HNSW vector indices} enabling semantic search and top-k retrieval.}
+\resumeItem{Developed a \textbf{FastMCP server} exposing 3 tools
+(\texttt{query\_pois}, \texttt{get\_poi\_detail}, \texttt{recommend\_pois})
+with \textbf{robust name normalization} to handle LLM-generated name variations;
+integrated with \textbf{LangChain} via \texttt{langchain-mcp-adapters}}
+\resumeItem{Implemented custom \textbf{LangChain middleware pipeline}: \texttt{ContextInjectionMiddleware} for dynamic user context injection
+(travel history, interests, budget), plus built-in \texttt{ModelCallLimitMiddleware} to prevent agent infinite loops.}
+\resumeItem{Deployed via \textbf{LangGraph Dev Server} with LangSmith tracing integration, enabling real-time agent debugging through Studio UI and RESTful API endpoints for thread-based
+conversation management.}
+\resumeItemListEnd
+\vspace{-15pt}
+
+\resumeProjectHeading
+  {\textbf{Travel Planner - Backend} $|$ \emph{Java/Spring Boot, React, PostgreSQL, LangChain4j}}{Aug 2025 -- Nov 2025}
+\resumeItemListStart
+  \resumeItem{Developed a full-stack travel planning application with \textbf{JWT-based authentication}, password reset flow via email service, and \textbf{preference-driven
+itinerary generation}, supporting 10+ traveler profile parameters including travel pace, activity intensity, and group composition.}
+  \resumeItem{Built RESTful APIs with \textbf{Spring Security} for user management and itinerary CRUD operations; configured \textbf{environment-based CORS} policies and
+frontend URL injection for seamless development-to-production deployment.}
+  \resumeItem{Architected React frontend with Material-UI featuring trip setup wizard, map-based POI visualization, and real-time itinerary status tracking; implemented
+forgot-password flow with token-based email verification.}
+\resumeItemListEnd
+\vspace{-15pt}
+
+  \resumeProjectHeading
+      {\textbf{Staybooking} $|$ \emph{Java, Spring Boot, PostgreSQL/PostGIS, React}}{Dec 2024 -- Feb 2025}
+        \resumeItemListStart
+          \resumeItem{Architected a production-ready RESTful booking platform using \textbf{Spring Boot} with layered architecture}
+          \resumeItem{Implemented stateless \textbf{JWT authentication} with \textbf{Spring Security}, role-based authorization (HOST/GUEST), BCrypt encryption, and custom filter chains for secure API access.}
+          \resumeItem{Designed \textbf{PostgreSQL + PostGIS} schema with \textbf{Hibernate Spatial}; built native SQL spatial queries (\texttt{ST\_DWithin}) for proximity-based listing search and booking conflict detection with temporal overlap logic.}
+          \resumeItem{Integrated \textbf{Google Cloud Storage} for concurrent image uploads via \textbf{Java Stream API}, and \textbf{Google Maps Geocoding API} for address-to-coordinate conversion enabling location-aware search.}
+          \resumeItem{Applied modern Java practices: Records for immutable DTOs, Functional programming patterns, Global exception handling via \texttt{@ControllerAdvice}, and Constructor-based dependency injection.}
+        \resumeItemListEnd
+        \vspace{-15pt}
+
+
+    \resumeSubHeadingListEnd
+
+\end{document}
